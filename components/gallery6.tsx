@@ -18,6 +18,7 @@ interface GalleryItem {
   image: string;
   category: string;
   codeText?: string;
+  jumpUrl?: string;
 }
 
 interface Gallery6Props {
@@ -39,6 +40,30 @@ const Gallery6 = ({
 
   // 根据activeTab过滤items
   const filteredItems = items.filter(item => item.category === activeTab);
+
+  // 鼠标滚轮横滑功能
+  const handleWheel = (e: React.WheelEvent) => {
+    if (!carouselApi) return;
+    
+    // 阻止默认的垂直滚动
+    e.preventDefault();
+    
+    // 检测滚轮方向，支持垂直滚轮转换为横向滚动
+    // deltaY > 0 向下滚动，触发向右滑动
+    // deltaY < 0 向上滚动，触发向左滑动
+    // deltaX 直接支持横向滚轮和触控板横向手势
+    const deltaX = e.deltaX;
+    const deltaY = e.deltaY;
+    
+    // 优先使用deltaX（横向滚动），如果没有则使用deltaY转换
+    const scrollDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+    
+    if (scrollDelta > 0) {
+      carouselApi.scrollNext();
+    } else if (scrollDelta < 0) {
+      carouselApi.scrollPrev();
+    }
+  };
 
   const handleCopyCode = async (codeText: string, itemId: string) => {
     try {
@@ -68,16 +93,9 @@ const Gallery6 = ({
       <div className="container">
         <div className="mb-8 flex flex-col justify-between md:mb-14 md:flex-row md:items-end lg:mb-16">
           <div>
-            <h2 className="mb-3 text-3xl font-semibold md:mb-4 md:text-4xl lg:mb-6">
+            <h2 className="mb-3 text-3xl font-semibold md:mb-4 md:text-4xl lg:mb-6 ml-[50px]">
               {heading}
             </h2>
-            <a
-              href={demoUrl}
-              className="group flex items-center gap-1 text-sm font-medium md:text-base lg:text-lg"
-            >
-              Book a demo
-              <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </a>
           </div>
           <div className="mt-8 flex shrink-0 items-center justify-start gap-2">
             {/* 导航栏 - 与按钮同样高度 */}
@@ -93,14 +111,14 @@ const Gallery6 = ({
                 banana
               </button>
               <button
-                onClick={() => setActiveTab("即梦")}
+                onClick={() => setActiveTab("身边的神")}
                 className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 h-10 px-4 py-2 ${
-                  activeTab === "即梦"
+                  activeTab === "身边的神"
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "border border-input bg-background hover:bg-accent hover:text-accent-foreground"
                 }`}
               >
-                即梦
+                身边的神
               </button>
             </div>
             
@@ -141,13 +159,18 @@ const Gallery6 = ({
             },
           }}
           className="relative left-[-1rem]"
+          onWheel={handleWheel}
         >
           <CarouselContent className="-mr-4 ml-8 2xl:ml-[max(8rem,calc(50vw-700px+1rem))] 2xl:mr-[max(0rem,calc(50vw-700px-1rem))]">
             {filteredItems.map((item) => (
-              <CarouselItem key={item.id} className="pl-4 md:max-w-[452px]">
+              <CarouselItem key={item.id} className="pl-4 md:max-w-[500px]">
                 <div className="group flex flex-col justify-between">
                   <div>
-                    <div className="flex aspect-[3/2] overflow-clip rounded-xl">
+                    {/* ID小标题 */}
+                    <div className="mb-2 text-xs text-muted-foreground font-mono">
+                      {item.id}
+                    </div>
+                    <div className="flex aspect-[2/1] overflow-clip rounded-xl">
                       <div className="flex-1">
                         <div className="relative h-full w-full origin-bottom transition duration-300 group-hover:scale-105">
                           <img
@@ -162,7 +185,7 @@ const Gallery6 = ({
                   <div className="mb-2 line-clamp-3 break-words pt-4 text-lg font-medium md:mb-3 md:pt-4 md:text-xl lg:pt-4 lg:text-2xl">
                     {item.title}
                   </div>
-                  <div className="mb-8 line-clamp-2 text-sm text-muted-foreground md:mb-12 md:text-base lg:mb-9">
+                  <div className="mb-8 text-sm text-muted-foreground md:mb-12 md:text-base lg:mb-9">
                     {item.summary}
                   </div>
                   {item.codeText && (
@@ -172,23 +195,36 @@ const Gallery6 = ({
                       </pre>
                     </div>
                   )}
-                  <button
-                    onClick={() => item.codeText && handleCopyCode(item.codeText, item.id)}
-                    className="flex items-center text-sm transition-colors hover:text-primary group"
-                    disabled={!item.codeText}
-                  >
-                    {copiedId === item.id ? (
-                      <>
-                        Copied!{" "}
-                        <Check className="ml-2 size-5 text-green-500" />
-                      </>
-                    ) : (
-                      <>
-                        Copy code{" "}
-                        <Copy className="ml-2 size-5 transition-transform group-hover:translate-x-1" />
-                      </>
+                  <div className="flex items-center gap-8">
+                    <button
+                      onClick={() => item.codeText && handleCopyCode(item.codeText, item.id)}
+                      className="flex items-center text-sm transition-colors hover:text-blue-500 group"
+                      disabled={!item.codeText}
+                    >
+                      {copiedId === item.id ? (
+                        <>
+                          Copied!{" "}
+                          <Check className="ml-2 size-5 text-green-500" />
+                        </>
+                      ) : (
+                        <>
+                          Copy Prompt{" "}
+                          <Copy className="ml-2 size-5 transition-transform group-hover:translate-x-1" />
+                        </>
+                      )}
+                    </button>
+                    {item.jumpUrl && (
+                      <a
+                        href={item.jumpUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center text-sm transition-colors hover:text-blue-600 group"
+                      >
+                        Visit Web{" "}
+                        <ArrowUpRight className="ml-2 size-5 transition-transform group-hover:translate-x-1" />
+                      </a>
                     )}
-                  </button>
+                  </div>
                 </div>
               </CarouselItem>
             ))}
